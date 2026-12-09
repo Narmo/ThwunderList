@@ -124,8 +124,13 @@ function readHeaderBlock(header) {
     };
     try {
       const uri = header.folder.getUriForMsg(header);
-      MailServices.messageServiceFromURI(uri)
-        .streamMessage(uri, listener, null, null, false, "", true);
+      const service = MailServices.messageServiceFromURI(uri);
+      // Thunderbird 162 removed the message-window argument before the URL listener.
+      if (Services.vc.compare(Services.appinfo.version, "162.0a1") < 0) {
+        service.streamMessage(uri, listener, null, null, false, "", true);
+      } else {
+        service.streamMessage(uri, listener, null, false, "", true);
+      }
     } catch {
       resolve("");
     }
