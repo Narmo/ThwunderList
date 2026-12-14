@@ -623,7 +623,7 @@ this.mailList = class extends ExtensionCommon.ExtensionAPI {
           continue;
         }
         try {
-          const header = row.view.getMsgHdrAt(i);
+          const header = row.wtLatestHeader ?? row.view.getMsgHdrAt(i);
           const key = header.folder.URI + "#" + header.messageKey;
           if (row.thwMessage !== key) {
             continue;
@@ -806,9 +806,10 @@ this.mailList = class extends ExtensionCommon.ExtensionAPI {
         } catch {
           // Invalid contacts must leave initials and message previews intact.
         }
-        const key = header.folder.URI + "#" + header.messageKey;
-        this.thwMessage = key;
-        preview.textContent = header.getStringProperty("preview").replace(/\s+/gu, " ").trim();
+        // ThwunderThreads can show a newer reply from another folder.
+        const source = this.wtLatestHeader ?? header;
+        this.thwMessage = source.folder.URI + "#" + source.messageKey;
+        preview.textContent = source.getStringProperty("preview").replace(/\s+/gu, " ").trim();
         if (preview.textContent) {
           return;
         }

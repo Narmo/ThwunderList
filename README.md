@@ -16,6 +16,9 @@ Mail.app-style message cards for Thunderbird 159.0+.
 
 ## Message previews
 
+With ThwunderThreads, the preview follows the newest message in the
+conversation, even when it's in another folder such as Sent.
+
 Visible messages first use Thunderbird's cached excerpts. If no excerpt is
 available, the add-on reads the MIME message, decodes the body, converts HTML
 to plain text and caches the first 500 characters in the folder database.
