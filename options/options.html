@@ -3,29 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
   <title>ThwunderList settings</title>
   <link rel="icon" href="../icons/thwunderlist.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="chrome://global/skin/in-content/common.css">
   <link rel="stylesheet" href="options.css">
   <script src="options.js" defer></script>
 </head>
 <body>
   <main>
-    <h1>ThwunderList</h1>
-    <fieldset id="layoutSettings" disabled>
-      <legend>Message list</legend>
+    <h1><img src="../icons/thwunderlist.svg" width="40" height="40" alt=""> ThwunderList</h1>
+    <fieldset id="layoutSettings" aria-label="Message list" disabled>
       <label class="checkbox-row">
         <input id="showAvatars" type="checkbox" disabled aria-describedby="avatarHelp">
         Show sender avatars
       </label>
-      <p id="avatarHelp" class="description checkbox-description">
+      <p id="avatarHelp">
         Use photos from local and synced address books. Show initials when no photo is available.
       </p>
       <label class="checkbox-row">
         <input id="linkedPhotos" type="checkbox" disabled aria-describedby="linkedPhotosHelp remoteSafety">
         Load photos linked from contacts
       </label>
-      <p id="linkedPhotosHelp" class="description checkbox-description">
+      <p id="linkedPhotosHelp">
         Off by default. If a contact has no local photo, try its HTTPS photo links before
         looking elsewhere. Each host sees your IP address and when the photo was requested.
       </p>
@@ -33,19 +32,19 @@
         <input id="remoteAvatars" type="checkbox" disabled aria-describedby="remoteAvatarHelp remoteSafety">
         Fetch missing avatars from the internet
       </label>
-      <p id="remoteAvatarHelp" class="description checkbox-description">
+      <p id="remoteAvatarHelp">
         Off by default. If no contact photo loads, try Gravatar, then DuckDuckGo domain icons.
         Gravatar receives email hashes; DuckDuckGo receives email domains. Both see your IP address.
         Hashes are not anonymous. A logo does not verify the sender.
       </p>
-      <p id="remoteSafety" class="description checkbox-description">
+      <p id="remoteSafety">
         Both options skip junk. Incoming mail needs a DMARC or aligned DKIM pass from your mail provider.
       </p>
       <label class="checkbox-row">
         <input id="showAccountColors" type="checkbox" disabled aria-describedby="accountColorsHelp">
         Show account color indicators
       </label>
-      <p id="accountColorsHelp" class="description checkbox-description">
+      <p id="accountColorsHelp">
         Colored markers next to senders in unified folders.
       </p>
       <label class="setting-row">
@@ -53,7 +52,7 @@
         <input id="previewLines" type="number" min="1" max="4" step="1" required>
       </label>
     </fieldset>
-    <p id="status" class="description" role="status" aria-live="polite"></p>
+    <p id="status" role="status" aria-live="polite"></p>
   </main>
 </body>
 </html>
