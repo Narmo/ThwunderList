@@ -1,4 +1,4 @@
-// Checks the Authentication-Results parser in api.js without Thunderbird.
+// Checks avatar lookup and sender authentication in api.js without Thunderbird.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
@@ -28,3 +28,29 @@ assert.equal(check("Authentication-Results: mx.example.org; dmarc=pass header.fr
 // Sender-chosen quoted local part must not inject a result.
 assert.equal(check('Authentication-Results: mx.example.org; spf=pass smtp.mailfrom="x;dmarc=pass header.from=paypal.com;"@evil.com'), false);
 assert.equal(check("Authentication-Results: mx.example.org; none"), false);
+
+// A broken first match and a photo-less duplicate must not mask a synced alias.
+const email = "alice@example.org";
+const file = "file:///Photos/missing.jpg";
+const embedded = "data:image/png;base64,iVBORw0KGgo=";
+const link = "https://photos.example.org/alice";
+context.Services.io = { newURI: url => ({ port: -1, asciiHost: new URL(url).hostname, specIgnoringRef: url }) };
+context.Services.eTLD.hasKnownPublicSuffixFromHost = host => host.endsWith(".org");
+context.Services.eTLD.getBaseDomain = () => "example.org";
+context.MailServices = { ab: { directories: [
+  { childCards: [{ emailAddresses: [email] }, { emailAddresses: [email], photoURL: file }] },
+  { get childCards() { throw new Error("search-only directory"); } },
+  { childCards: [
+    { emailAddresses: [email], photoURL: "http://photos.example.org/alice" },
+    { emailAddresses: [email], getProperty: () => "file:///not-a-contact-photo" },
+    {
+      emailAddresses: ["primary@example.org", " ALICE@example.org "], photoURL: link,
+      supportsVCard: true,
+      vCardProperties: { getAllEntries: () => [{ value: link }, { value: embedded }] },
+    },
+  ] },
+] } };
+const local = context.indexContactPhotos(false).get(email);
+assert.deepEqual([...local.local], [file, embedded]);
+assert.equal(local.links.size, 0);
+assert.deepEqual([...context.indexContactPhotos(true).get(email).links], [link]);

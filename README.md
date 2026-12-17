@@ -6,9 +6,9 @@ Mail.app-style message cards for Thunderbird 159.0+.
 
 - **Compact Cards View** with prominent senders, subjects, dates and one to four
   lines of body text. Row height follows the preview line count and font size.
-- **Contact photos and initials** from local address books, with an option to
-  hide avatars. Optional remote avatars use Gravatar and DuckDuckGo domain icons,
-  without API keys.
+- **Contact photos and initials** from local and synced address books, with an
+  option to hide avatars. Photo links in contacts and third-party lookups are
+  separate opt-ins.
 - **Native mail controls**: threading, sorting, selection, context menus,
   tags and message actions remain available.
 - **Light and dark palettes**, rounded selection and inset separators.
@@ -36,18 +36,27 @@ Preview loading does not mark messages read, alter message bodies or load
 images from message content. Attachment contents are not used as preview text. Extracted
 text is inserted as text, never rendered as HTML.
 
-Avatars prefer Thunderbird's address-book lookup, including secondary email
-addresses. Only local photo files and embedded images are accepted from contacts;
-remote contact photo URLs are ignored. Sent folders use the first recipient's
-photo. Address-book entries are never modified, and contact edits refresh the
-list through Thunderbird's own updates.
+ThwunderList checks all matching contacts in Thunderbird's address-book order,
+including secondary email addresses and synced contacts. It tries local files
+and embedded vCard photos first. A missing or broken photo in one book doesn't
+hide a working photo in another. Sent folders use the first recipient's photo.
+Contact edits and syncs refresh the list. Address books are never modified.
 
 ### Optional remote avatars
 
-**Disabled by default.** Enable **Fetch missing avatars from the internet** in
-the add-on settings to try [Gravatar](https://docs.gravatar.com/sdk/images/), then
-[DuckDuckGo domain icons](https://icons.duckduckgo.com/ip3/duckduckgo.com.ico) when
-a local photo is missing or broken. Unavailable images leave the initials intact.
+Both options are **off by default** and work independently. If no local photo
+loads, ThwunderList tries the enabled sources in this order:
+
+1. **Load photos linked from contacts** uses HTTPS photo links saved in matching
+   address-book entries. Each host sees your IP address, the requested URL and
+   the time of the request. Links must use a public domain name, the default port
+   and no embedded credentials. No sign-in or redirects are supported. Linked
+   photos and URLs are cached only in memory, not in the add-on's cache file.
+2. **Fetch missing avatars from the internet** tries
+   [Gravatar](https://docs.gravatar.com/sdk/images/), then
+   [DuckDuckGo domain icons](https://icons.duckduckgo.com/ip3/duckduckgo.com.ico).
+
+Unavailable images leave the initials intact.
 No account or API key is needed. DuckDuckGo's public icon endpoint is not a
 guaranteed API and may change or stop working.
 
@@ -77,10 +86,13 @@ sent to either service.
 Lookups run one at a time per mail tab, only for visible cards while avatars
 are shown and Thunderbird is online. Requests omit cookies and referrers,
 reject redirects, time out after five seconds per provider, and accept only
-raster images up to 128 KiB, between 32×32 and 512×512 pixels. Fetched images are kept for 7 days and misses for 1 day, at most 256 entries, in
+raster images of at least 32×32 pixels. Linked contact photos are limited to
+1 MiB and 2048×2048 pixels. Gravatar and domain icons are limited to 128 KiB
+and 512×512 pixels. Only these two services use the disk cache: images are
+kept for 7 days and misses for 1 day, at most 256 entries, in
 `thwunderlist-avatars.json` in the profile's local cache directory, so they
 survive restarts; requests themselves bypass Thunderbird's HTTP cache. Hiding
-avatars, disabling remote lookups, or disabling, updating or removing the add-on
+avatars, turning off Gravatar and domain icons, or disabling, updating or removing the add-on
 deletes that file. Going offline aborts pending requests. A request already sent
 cannot be undone.
 No analytics are used.
@@ -109,8 +121,10 @@ and computer. The implementation is in `experiments/mail-list/api.js`.
 - **Show sender avatars** — **View → Show sender avatars**, directly below
   **Display Attachments Inline**, or **ThwunderList → Preferences/Options**
   in the Add-ons Manager. Enabled by default; both controls stay synchronized.
-- **Fetch missing avatars from the internet** — opt-in, default off, in the
-  add-on settings. Local contact photos always take priority.
+- **Load photos linked from contacts** — opt in to HTTPS photos from your
+  address books. Off by default.
+- **Fetch missing avatars from the internet** — opt in to Gravatar and
+  DuckDuckGo domain icons. Off by default. Contact photos always take priority.
 - **Show account color indicators** — **View → Show account color indicators**,
   below **Show sender avatars**, or the add-on settings. Enabled by default;
   both controls stay synchronized. Uncheck to hide the colored markers beside
@@ -157,8 +171,9 @@ This does not sign the XPI or publish it to addons.thunderbird.net.
 
 ## Tests
 
-The build script checks JavaScript and JSON syntax and packages only runtime
-files and license notices. CI runs these checks, not Thunderbird UI tests.
+The build script checks JavaScript and JSON syntax, contact photo lookup and
+sender authentication, then packages only runtime files and license notices.
+CI runs these checks, not Thunderbird UI tests.
 
 Runtime checks were performed separately in isolated macOS Thunderbird 159
 and 160 profiles with synthetic local mail and a local IMAP server. Coverage includes
@@ -168,7 +183,9 @@ on disable or uninstall. On Thunderbird 161 previews, initials, the View menu
 toggles, preview lines, table view, new tabs and disable/enable cleanup were
 checked live with synthetic local mail, also with the other add-ons enabled.
 On Thunderbird 162.0, previews and flat card styling were checked with all
-four add-ons enabled.
+four add-ons enabled. Separate checks with synthetic messages covered duplicate
+contacts, secondary addresses, broken photos, updates in Inbox and Sent, and
+the linked-photo setting with a simulated HTTPS response.
 
 ## Limits
 

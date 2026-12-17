@@ -36,6 +36,19 @@
         "parameters": [{ "name": "showAccountColors", "type": "boolean" }]
       },
       {
+        "name": "getLinkedPhotos",
+        "type": "function",
+        "async": true,
+        "parameters": [],
+        "returns": { "type": "boolean" }
+      },
+      {
+        "name": "setLinkedPhotos",
+        "type": "function",
+        "async": true,
+        "parameters": [{ "name": "enabled", "type": "boolean" }]
+      },
+      {
         "name": "getRemoteAvatars",
         "type": "function",
         "async": true,
@@ -72,6 +85,11 @@
         "name": "onShowAccountColorsChanged",
         "type": "function",
         "parameters": [{ "name": "showAccountColors", "type": "boolean" }]
+      },
+      {
+        "name": "onLinkedPhotosChanged",
+        "type": "function",
+        "parameters": [{ "name": "enabled", "type": "boolean" }]
       },
       {
         "name": "onRemoteAvatarsChanged",

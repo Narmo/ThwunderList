@@ -1,4 +1,5 @@
 const checkbox = document.getElementById("showAvatars");
+const linkedPhotos = document.getElementById("linkedPhotos");
 const remoteAvatars = document.getElementById("remoteAvatars");
 const accountColors = document.getElementById("showAccountColors");
 const previewLines = document.getElementById("previewLines");
@@ -8,17 +9,20 @@ let savedPreviewLines;
 
 async function loadSettings() {
   try {
-    const [showAvatars, lines, remote, showAccountColors] = await Promise.all([
+    const [showAvatars, lines, linked, remote, showAccountColors] = await Promise.all([
       browser.mailList.getShowAvatars(),
       browser.mailList.getPreviewLines(),
+      browser.mailList.getLinkedPhotos(),
       browser.mailList.getRemoteAvatars(),
       browser.mailList.getShowAccountColors(),
     ]);
     checkbox.checked = showAvatars;
+    linkedPhotos.checked = linked;
     remoteAvatars.checked = remote;
     accountColors.checked = showAccountColors;
     previewLines.value = lines;
     savedPreviewLines = lines;
+    linkedPhotos.disabled = false;
     remoteAvatars.disabled = false;
     accountColors.disabled = false;
     checkbox.disabled = false;
@@ -29,47 +33,25 @@ async function loadSettings() {
   }
 }
 
-checkbox.addEventListener("change", async () => {
-  checkbox.disabled = true;
-  try {
-    await browser.mailList.setShowAvatars(checkbox.checked);
-    status.textContent = "Saved.";
-  } catch (error) {
-    checkbox.checked = !checkbox.checked;
-    status.textContent = "Could not save the setting. Please try again.";
-    console.error(error);
-  } finally {
-    checkbox.disabled = false;
-  }
-});
-
-remoteAvatars.addEventListener("change", async () => {
-  remoteAvatars.disabled = true;
-  try {
-    await browser.mailList.setRemoteAvatars(remoteAvatars.checked);
-    status.textContent = "Saved.";
-  } catch (error) {
-    remoteAvatars.checked = !remoteAvatars.checked;
-    status.textContent = "Could not save the setting. Please try again.";
-    console.error(error);
-  } finally {
-    remoteAvatars.disabled = false;
-  }
-});
-
-accountColors.addEventListener("change", async () => {
-  accountColors.disabled = true;
-  try {
-    await browser.mailList.setShowAccountColors(accountColors.checked);
-    status.textContent = "Saved.";
-  } catch (error) {
-    accountColors.checked = !accountColors.checked;
-    status.textContent = "Could not save the setting. Please try again.";
-    console.error(error);
-  } finally {
-    accountColors.disabled = false;
-  }
-});
+function bindCheckbox(input, save, changed) {
+  input.addEventListener("change", async () => {
+    input.disabled = true;
+    try {
+      await save(input.checked);
+      status.textContent = "Saved.";
+    } catch (error) {
+      input.checked = !input.checked;
+      status.textContent = "Could not save the setting. Please try again.";
+      console.error(error);
+    } finally {
+      input.disabled = false;
+    }
+  });
+  changed.addListener(enabled => {
+    input.checked = enabled;
+    status.textContent = "";
+  });
+}
 
 async function savePreviewLines() {
   if (!previewLines.reportValidity()) {
@@ -92,19 +74,10 @@ async function savePreviewLines() {
 
 previewLines.addEventListener("change", savePreviewLines);
 
-browser.mailList.onShowAvatarsChanged.addListener(showAvatars => {
-  checkbox.checked = showAvatars;
-  status.textContent = "";
-});
-
-browser.mailList.onRemoteAvatarsChanged.addListener(enabled => {
-  remoteAvatars.checked = enabled;
-  status.textContent = "";
-});
-
-browser.mailList.onShowAccountColorsChanged.addListener(showAccountColors => {
-  accountColors.checked = showAccountColors;
-  status.textContent = "";
-});
+const mailList = browser.mailList;
+bindCheckbox(checkbox, mailList.setShowAvatars, mailList.onShowAvatarsChanged);
+bindCheckbox(linkedPhotos, mailList.setLinkedPhotos, mailList.onLinkedPhotosChanged);
+bindCheckbox(remoteAvatars, mailList.setRemoteAvatars, mailList.onRemoteAvatarsChanged);
+bindCheckbox(accountColors, mailList.setShowAccountColors, mailList.onShowAccountColorsChanged);
 
 loadSettings();
